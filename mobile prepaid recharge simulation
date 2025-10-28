@@ -1,0 +1,123 @@
+/*
+ * MobileRechargeSimulator.java
+ * Mobile Prepaid Recharge Simulation (Swing GUI)
+ */
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+
+public class MobileRechargeSimulator {
+    private JFrame frame;
+    private JTextField txtPhone, txtAdd;
+    private JComboBox<String> cbOperator, cbPlan;
+    private JTextArea taSummary;
+    private JLabel lblBalance, lblStatus;
+    private DefaultListModel<String> historyModel;
+    private double walletBalance = 250.0;
+
+    private final Map<String, LinkedHashMap<String, Double>> operatorPlans = new LinkedHashMap<>();
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new MobileRechargeSimulator().createGUI());
+    }
+
+    public MobileRechargeSimulator() {
+        LinkedHashMap<String, Double> airtel = new LinkedHashMap<>();
+        airtel.put("1GB/day - ₹299", 299.0); airtel.put("Topup ₹100", 100.0);
+        LinkedHashMap<String, Double> jio = new LinkedHashMap<>();
+        jio.put("1.5GB/day - ₹349", 349.0); jio.put("Topup ₹150", 150.0);
+        LinkedHashMap<String, Double> vi = new LinkedHashMap<>();
+        vi.put("2GB/day - ₹349", 349.0); vi.put("Topup ₹200", 200.0);
+
+        operatorPlans.put("Airtel", airtel);
+        operatorPlans.put("Jio", jio);
+        operatorPlans.put("Vi", vi);
+    }
+
+    private void createGUI() {
+        frame = new JFrame("Mobile Prepaid Recharge Simulator");
+        frame.setSize(700, 500);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setLayout(new BorderLayout());
+
+        JPanel form = new JPanel(new GridLayout(6, 2, 10, 10));
+        txtPhone = new JTextField();
+        cbOperator = new JComboBox<>(operatorPlans.keySet().toArray(new String[0]));
+        cbPlan = new JComboBox<>();
+        lblBalance = new JLabel("₹" + walletBalance);
+        txtAdd = new JTextField();
+        JButton btnAdd = new JButton("Add Money");
+        JButton btnRecharge = new JButton("Recharge Now");
+
+        cbOperator.addActionListener(e -> updatePlans());
+        btnAdd.addActionListener(e -> addMoney());
+        btnRecharge.addActionListener(e -> performRecharge());
+
+        form.add(new JLabel("Mobile Number:")); form.add(txtPhone);
+        form.add(new JLabel("Operator:")); form.add(cbOperator);
+        form.add(new JLabel("Plan:")); form.add(cbPlan);
+        form.add(new JLabel("Wallet Balance:")); form.add(lblBalance);
+        form.add(new JLabel("Add Money:")); form.add(txtAdd);
+        form.add(btnAdd); form.add(btnRecharge);
+
+        taSummary = new JTextArea("Transaction Summary\n", 8, 20);
+        taSummary.setEditable(false);
+
+        historyModel = new DefaultListModel<>();
+        JList<String> lstHistory = new JList<>(historyModel);
+
+        JPanel right = new JPanel(new BorderLayout());
+        right.add(new JScrollPane(taSummary), BorderLayout.CENTER);
+        right.add(new JScrollPane(lstHistory), BorderLayout.SOUTH);
+
+        frame.add(form, BorderLayout.WEST);
+        frame.add(right, BorderLayout.CENTER);
+
+        lblStatus = new JLabel(" ");
+        frame.add(lblStatus, BorderLayout.SOUTH);
+        updatePlans();
+        frame.setVisible(true);
+    }
+
+    private void updatePlans() {
+        String op = (String) cbOperator.getSelectedItem();
+        cbPlan.removeAllItems();
+        operatorPlans.get(op).forEach((k, v) -> cbPlan.addItem(k));
+    }
+
+    private void addMoney() {
+        try {
+            double amt = Double.parseDouble(txtAdd.getText());
+            walletBalance += amt;
+            lblBalance.setText("₹" + walletBalance);
+            lblStatus.setText("₹" + amt + " added successfully.");
+            txtAdd.setText("");
+        } catch (Exception e) {
+            lblStatus.setText("Invalid amount.");
+        }
+    }
+
+    private void performRecharge() {
+        String phone = txtPhone.getText().trim();
+        if (!phone.matches("[6-9][0-9]{9}")) {
+            lblStatus.setText("Invalid mobile number.");
+            return;
+        }
+        String op = (String) cbOperator.getSelectedItem();
+        String plan = (String) cbPlan.getSelectedItem();
+        double price = operatorPlans.get(op).get(plan);
+
+        if (walletBalance >= price) {
+            walletBalance -= price;
+            lblBalance.setText("₹" + walletBalance);
+            String msg = "Recharge Successful!\n" + phone + " | " + op + " | " + plan;
+            taSummary.setText(msg);
+            historyModel.addElement(msg);
+            lblStatus.setText("Recharge done successfully!");
+        } else {
+            lblStatus.setText("Insufficient wallet balance!");
+        }
+    }
+}
